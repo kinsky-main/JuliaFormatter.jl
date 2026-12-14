@@ -24,6 +24,7 @@ function options(::SciMLStyle)
         align_conditional = false,
         align_pair_arrow = false,
         align_matrix = false,
+        align_matrix_columns = false,
         trailing_comma = false,
         trailing_zero = true,
         indent_submodule = false,

@@ -357,6 +357,13 @@ const PARSER = ArgParser(
         group = FormattingGroup,
     ),
     option(
+        "--align-matrix-columns";
+        dest = :align_matrix_columns,
+        type = Bool,
+        help = "Align the columns of multi-line matrices.",
+        group = FormattingGroup,
+    ),
+    option(
         "--align-pair-arrow";
         dest = :align_pair_arrow,
         type = Bool,

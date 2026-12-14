@@ -23,6 +23,7 @@ function options(::YASStyle)
         conditional_to_if = false,
         normalize_line_endings = "auto",
         align_matrix = false,
+        align_matrix_columns = false,
         trailing_comma = true,
         trailing_zero = true,
         indent_submodule = false,

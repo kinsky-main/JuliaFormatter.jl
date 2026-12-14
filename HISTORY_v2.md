@@ -1,3 +1,8 @@
+# Unreleased (fork)
+
+Added a new formatting option, `align_matrix_columns` (default `false`).
+When enabled, the columns of matrices written with one row per line are aligned automatically: columns are left-aligned, separated by two spaces, and as wide as their widest element.
+
 # v2.14.0
 
 Added a new formatting option, `preserve_single_line_blocks` (default `false`; `true` for `MinimalStyle`).

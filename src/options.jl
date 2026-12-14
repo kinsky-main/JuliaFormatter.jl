@@ -30,6 +30,7 @@ Base.@kwdef struct Options{T<:_Unset}
     align_assignment::Union{T,Bool} = false
     align_conditional::Union{T,Bool} = false
     align_matrix::Union{T,Bool} = false
+    align_matrix_columns::Union{T,Bool} = false
     align_pair_arrow::Union{T,Bool} = false
     align_struct_field::Union{T,Bool} = false
     always_for_in::Union{T,Union{Bool,Nothing}} = false
@@ -146,7 +147,7 @@ function needs_alignment(opts::Options{Union{}})::Bool
         opts.align_assignment ||
         opts.align_pair_arrow
     )
-        opts.align_matrix
+        opts.align_matrix || opts.align_matrix_columns
     else
         true
     end

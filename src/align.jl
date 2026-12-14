@@ -17,6 +17,10 @@ function align_fst!(fst::FST, opts::Options)
             align_struct!(n)
         elseif opts.align_conditional && n.typ === Conditional
             align_conditional!(n)
+        elseif opts.align_matrix_columns &&
+               (n.typ === Vcat || n.typ === TypedVcat) &&
+               align_matrix_columns!(n)
+            # columns were aligned, nothing else to do for this matrix
         elseif opts.align_matrix && (
             n.typ === Vcat || n.typ === TypedVcat || n.typ === Ncat || n.typ === TypedNcat
         )
@@ -424,4 +428,124 @@ function align_matrix!(fst::FST)
     end
 
     return
+end
+
+"""
+    align_matrix_columns!(fst::FST)::Bool
+
+Align the columns of a matrix written with one row per line, e.g.
+
+    [
+        a^2 + 2b*c 2a*b 2a*c
+        0 b^2 a^2 + 2b*c
+    ]
+
+becomes
+
+    [
+        a^2 + 2b*c  2a*b  2a*c
+        0           b^2   a^2 + 2b*c
+    ]
+
+Columns are left-aligned and separated by two spaces, each column being as wide as its
+widest element (measured with `textwidth`). Only the whitespace between elements changes.
+
+Returns `true` if the matrix was aligned. The matrix is left untouched, and `false` is
+returned, unless
+
+- every row is on its own line and no element spans several lines,
+- all rows have the same number of elements, and there are at least two columns,
+- there are no comments or `;` row separators inside the brackets,
+- the rows start in the same column once formatted (with `MinimalStyle` this means that
+  the first row must not be on the line of the opening bracket).
+"""
+function align_matrix_columns!(fst::FST)::Bool
+    nodes = fst.nodes::Vector{FST}
+    opener = findfirst(n -> n.typ === PUNCTUATION && n.val == "[", nodes)
+    if opener === nothing
+        return false
+    end
+
+    rows = FST[]
+    for i in (opener+1):length(nodes)
+        n = nodes[i]
+        if n.typ === Row
+            push!(rows, n)
+        elseif !(
+            n.typ === PLACEHOLDER ||
+            n.typ === NEWLINE ||
+            (n.typ === PUNCTUATION && n.val == "]")
+        )
+            # comment, `;`, an element outside of a row (i.e. a row with one element), ...
+            return false
+        end
+    end
+    if length(rows) < 2
+        return false
+    end
+
+    # Styles that keep the line breaks of the source as they are (`MinimalStyle`) leave a
+    # first row written on the line of the opening bracket there, without lining up the
+    # following rows with it. The rows then start in different columns, so the matrix
+    # cannot be aligned by changing the whitespace between elements alone.
+    if nodes[opener+1].typ === PLACEHOLDER &&
+       nodes[opener+2].typ === Row &&
+       any(n -> n.typ === NEWLINE, nodes)
+        return false
+    end
+
+    # `ws_inds[r]` are the indices of the whitespace nodes between the elements of row `r`,
+    # `widths[r]` the display widths of its elements.
+    ws_inds = Vector{Int}[]
+    widths = Vector{Int}[]
+    prev_line = 0
+    for r in rows
+        # one row per line (the first row may share its line with the opening bracket)
+        if r.startline != r.endline || r.startline <= prev_line
+            return false
+        end
+        prev_line = r.startline
+
+        rnodes = r.nodes::Vector{FST}
+        if iseven(length(rnodes)) || any_descendant(_breaks_matrix_row, r)
+            return false
+        end
+        inds = Int[]
+        ws = Int[]
+        for (j, n) in enumerate(rnodes)
+            if iseven(j)
+                n.typ === WHITESPACE || return false
+                push!(inds, j)
+            else
+                n.typ === WHITESPACE && return false
+                push!(ws, node_align_length(n))
+            end
+        end
+        push!(ws_inds, inds)
+        push!(widths, ws)
+    end
+
+    ncols = length(widths[1])
+    if ncols < 2 || any(w -> length(w) != ncols, widths)
+        return false
+    end
+    col_widths = [maximum(w -> w[c], widths) for c in 1:ncols]
+
+    for (i, r) in enumerate(rows)
+        for (c, ind) in enumerate(ws_inds[i])
+            r[ind] = Whitespace(col_widths[c] - widths[i][c] + 2)
+        end
+        # nesting an element would break the alignment
+        r.nest_behavior = NeverNest
+    end
+
+    return true
+end
+
+function _breaks_matrix_row(n::FST)
+    n.typ === NEWLINE ||
+        n.typ === NOTCODE ||
+        n.typ === INLINECOMMENT ||
+        n.typ === SEMICOLON ||
+        must_nest(n)
 end

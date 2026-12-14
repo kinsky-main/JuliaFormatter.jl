@@ -23,6 +23,7 @@ function options(::BlueStyle)
         align_pair_arrow = false,
         normalize_line_endings = "auto",
         align_matrix = false,
+        align_matrix_columns = false,
         join_lines_based_on_source = false,
         trailing_comma = true,
         trailing_zero = true,

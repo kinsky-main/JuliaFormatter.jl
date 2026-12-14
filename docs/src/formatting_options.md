@@ -57,6 +57,7 @@ If you absolutely must enable them, you may need to run the formatter multiple t
 | [`align_assignment`](@ref options-align-star)                                       | 📐    | `false`   | `false`     | `false`     | `false`      | `false`       |
 | [`align_conditional`](@ref options-align-star)                                      | 📐    | `false`   | `false`     | `false`     | `false`      | `false`       |
 | [`align_matrix`](@ref options-align-matrix)                                         | 📐    | `false`   | `false`     | `false`     | `false`      | `false`       |
+| [`align_matrix_columns`](@ref options-align-matrix-columns)                         | 📐    | `false`   | `false`     | `false`     | `false`      | `false`       |
 | [`align_pair_arrow`](@ref options-align-star)                                       | 📐    | `false`   | `false`     | `false`     | `false`      | `false`       |
 | [`align_struct_field`](@ref options-align-star)                                     | 📐    | `false`   | `false`     | `false`     | `false`      | `false`       |
 | [`always_for_in`](@ref options-always-for-in)                                       | ♻️    | `false`   | **`true`**  | **`true`**  | **`true`**   | **`nothing`** |
@@ -134,6 +135,36 @@ a = [
 
 format_text(s, align_matrix=true) |> print
 ```
+
+## [`align_matrix_columns`](@id options-align-matrix-columns)
+
+Default: `false`
+
+If enabled, the columns of matrices written with one row per line are aligned automatically.
+Columns are left-aligned and separated by two spaces; each column is as wide as its widest element (measured by display width, so Unicode identifiers line up).
+Unlike [`align_matrix`](@ref options-align-matrix), this does not depend on how the matrix was laid out in the original source file.
+
+```@example align-matrix-columns
+using JuliaFormatter: format_text
+
+s = """
+Δ = Symmetric([
+    a^2 + 2b*c 2a*b 2a*c
+    0 b^2 a^2 + 2b*c
+    0 0 c^2
+])"""
+
+format_text(s, align_matrix_columns=true) |> print
+```
+
+Only the whitespace between elements is changed.
+A matrix is left as it is (and handled by `align_matrix`, if that is also enabled) when
+
+- it is written on a single line, or several rows share a line,
+- it has fewer than two columns, or its rows have differing numbers of elements,
+- there is a comment or a `;` row separator inside the brackets,
+- one of its elements spans several lines,
+- the style is `minimal` and the first row is on the same line as the opening bracket (the rows then do not start in the same column).
 
 ## [`always_for_in`](@id options-always-for-in)
 

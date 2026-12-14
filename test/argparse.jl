@@ -253,6 +253,8 @@ using JuliaFormatter: DefaultStyle, YASStyle, BlueStyle, SciMLStyle, MinimalStyl
             @test parse_args(["--align-conditional=false"]).config.options.align_conditional == false
             @test parse_args(["--align-matrix=true"]).config.options.align_matrix == true
             @test parse_args(["--align-matrix=false"]).config.options.align_matrix == false
+            @test parse_args(["--align-matrix-columns=true"]).config.options.align_matrix_columns == true
+            @test parse_args(["--align-matrix-columns=false"]).config.options.align_matrix_columns == false
             @test parse_args(["--align-pair-arrow=true"]).config.options.align_pair_arrow == true
             @test parse_args(["--align-pair-arrow=false"]).config.options.align_pair_arrow == false
             @test parse_args(["--align-struct-field=true"]).config.options.align_struct_field == true

@@ -62,6 +62,8 @@ In order for custom alignment to occur, the corresponding option must be set to 
 - `align_pair_arrow`
 - `align_matrix`
 
+The separate option [`align_matrix_columns`](@ref options-align-matrix-columns) aligns the columns of multi-line matrices unconditionally, i.e. without looking at the whitespace in the source file.
+
 ### `align_assignment`
 
 Align `=`-like operators.
