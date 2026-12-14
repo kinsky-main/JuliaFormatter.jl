@@ -7,9 +7,13 @@ another one, so the fork is put in front of the bundled copy on the language ser
 
 ## How it is wired up
 
-1. `vscode-env/` is a Julia environment holding this fork (`path = ".."`) and its
-   dependencies, pinned to the versions the extension bundles (CommonMark 1.0.4, Glob 1.5.0,
-   JuliaSyntax 1.0.2, PrecompileTools 1.2.1, Preferences 1.6.0).
+1. `vscode-env/` is a Julia environment holding this fork, installed from GitHub
+   (`https://github.com/kinsky-main/JuliaFormatter.jl`, branch `align-matrix-columns`), and
+   its dependencies, pinned to the versions the extension bundles (CommonMark 1.0.4,
+   Glob 1.5.0, JuliaSyntax 1.0.2, PrecompileTools 1.2.1, Preferences 1.6.0).
+   The language server therefore runs what is pushed, not the local working copy. After
+   pushing a change to the branch, pull it in with
+   `julia +release --project=vscode-env -e 'using Pkg; Pkg.update("JuliaFormatter")'`.
 2. `vscode-env/load_fork.jl` does `pushfirst!(LOAD_PATH, @__DIR__)`.
 3. A juliaup channel starts Julia with that file preloaded:
 
@@ -37,8 +41,8 @@ another one, so the fork is put in front of the bundled copy on the language ser
    align_matrix_columns = true
    ```
 
-After changing any of this, or the fork's source, run "Julia: Restart Language Server" (or
-reload the window). The first start after a source change precompiles for a few minutes.
+After changing any of this, or updating the fork as in step 1, run "Julia: Restart Language
+Server" (or reload the window). The first start after a source change precompiles for a few minutes.
 
 To check which formatter the server runs, see Output -> "Julia Language Server": it logs
 `using jlfmt-ls as LS channel`. A `JuliaFormat.toml` diagnostic "Invalid format option
@@ -53,12 +57,11 @@ the fork then shadows whatever JuliaFormatter the new extension bundles, so:
    `~\.vscode\extensions\julialang.language-julia-*\scripts\packages\<Pkg>\Project.toml`
    for JuliaFormatter, CommonMark, Glob, JuliaSyntax, PrecompileTools, Preferences.
 2. If JuliaFormatter moved on, rebase this branch onto the matching upstream tag
-   (`git fetch origin --tags; git rebase v<new>`), and run the tests
-   (`julia --project=. -e 'using Pkg; Pkg.test()'`).
+   (`git fetch origin --tags; git rebase v<new>`; `origin` is upstream, `fork` is the
+   GitHub fork), run the tests (`julia --project=. -e 'using Pkg; Pkg.test()'`), push to
+   `fork`, and update as in step 1 above.
 3. If a dependency version changed, update the pins:
    `julia --project=vscode-env -e 'using Pkg; Pkg.free("JuliaSyntax"); Pkg.add(name="JuliaSyntax", version="<new>"); Pkg.pin("JuliaSyntax")'`
-   and then restore `path = ".."` for JuliaFormatter in `Project.toml` / `Manifest.toml` if
-   Pkg rewrote it as an absolute path.
 4. Restart the language server.
 
 If the language server fails to start after an update, revert (below) to get going again.
